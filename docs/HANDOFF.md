@@ -40,4 +40,4 @@ curl localhost:8081/actuator/health   # {"status":"UP"}
 - ✅ CI：初回から成功（修正不要だった）。
 - ✅ 本番 URL で `/actuator/health`、`/training`、画面からのログイン、`/warehouse-3d`（ブラウザのコンソールエラーなし）。
 - ✅ 本番 URL の API で 入荷確定 → 引当 → 出荷確定 を通し、`/api/warehouse/scene?sinceId=` に INBOUND / OUTBOUND が返ることを確認。
-- ⬜ Java 版と同じシナリオで API を叩き、JSON を比較する（`frontend/src/api/*.ts` の型が基準）。未実施。
+- ✅ Java 版と同じシナリオ（106 件）で API の JSON を比較。エラー応答の形をそろえて 95 件一致。残り 11 件は Java 版の方が不十分なもの。詳細は docs/API_COMPARISON.md。
