@@ -1,0 +1,18 @@
+# Render の Blueprint（公開デモ）。DB は Neon の無料 PostgreSQL を使う。
+# 手順は README の「公開デモのデプロイ」を参照。
+services:
+  - type: web
+    name: wms-rs-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Render の画面で Neon の接続文字列を入力する（新しい空の DB を使うこと）
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DEMO_DATA_RESET_ON_STARTUP
+        value: "true"

@@ -1,0 +1,80 @@
+/* 入職前トレーニング */
+.tr-page {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+/* 3D の上に重ねる字幕 */
+.tr-stage {
+  position: relative;
+}
+.tr-stage .wh3d-canvas {
+  height: calc(100vh - 330px);
+  min-height: 460px;
+}
+.tr-caption {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.74);
+  color: #fff;
+  font-size: 17px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+.tr-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 2px 12px;
+  border-radius: 14px;
+  background: rgba(29, 57, 196, 0.92);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.tr-busy {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 2px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #389e0d;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+/* ステップの丸いボタン */
+.tr-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* 画面を真似た小さな表で目立たせるセル */
+.tr-hl {
+  background: #fffbe6 !important;
+  font-weight: 700;
+  color: #ad6800;
+}
+
+.tr-term-name {
+  font-weight: 700;
+}
+.tr-etymology summary {
+  cursor: pointer;
+  color: #1d39c4;
+  font-size: 12px;
+}
+.tr-etymology p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #595959;
+  line-height: 1.7;
+}

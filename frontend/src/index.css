@@ -1,0 +1,19 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* 印刷（ピッキングリストなど）：メニュー・ヘッダー・ボタンは印刷しない */
+@media print {
+  .ant-layout-sider,
+  .ant-layout-header,
+  .ant-btn,
+  .ant-alert-info {
+    display: none !important;
+  }
+  .ant-layout-content {
+    margin: 0 !important;
+  }
+}
