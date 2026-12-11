@@ -99,8 +99,9 @@ impl IntoResponse for AppError {
             ),
             Self::Internal(d) => (StatusCode::INTERNAL_SERVER_ERROR, "サーバーエラー", d, None),
         };
+        // type は既定値（about:blank）なので Java 版（Spring の ProblemDetail）と同じく省略する。
+        // instance（リクエストのパス）は problem_details ミドルウェアが付ける
         let mut body = json!({
-            "type": "about:blank",
             "title": title,
             "status": status.as_u16(),
             "detail": detail,
@@ -115,6 +116,67 @@ impl IntoResponse for AppError {
         );
         res
     }
+}
+
+/// API のエラー応答を Java 版（Spring の ProblemDetail）と同じ形にそろえるミドルウェア。
+///
+/// - Problem Details に `instance`（リクエストのパス）を付ける
+/// - axum の抽出器（`Path` / `Query`）が返す英語の text/plain のエラー（例：`/api/items/abc`、
+///   列挙型にない値、存在しない日付）を、日本語の Problem Details（400）に置き換える
+pub async fn problem_details(
+    req: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> Response {
+    let path = req.uri().path().to_string();
+    let res = next.run(req).await;
+    if !path.starts_with("/api/") {
+        return res;
+    }
+    let status = res.status();
+    let content_type = res
+        .headers()
+        .get(axum::http::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+
+    if content_type.starts_with("application/problem+json") {
+        let (parts, body) = res.into_parts();
+        let Ok(bytes) = axum::body::to_bytes(body, 64 * 1024).await else {
+            return (parts, axum::body::Body::empty()).into_response();
+        };
+        let mut value: serde_json::Value = match serde_json::from_slice(&bytes) {
+            Ok(v) => v,
+            Err(_) => return (parts, bytes).into_response(),
+        };
+        if let Some(obj) = value.as_object_mut() {
+            obj.insert("instance".into(), json!(path));
+        }
+        let mut parts = parts;
+        parts.headers.remove(axum::http::header::CONTENT_LENGTH);
+        return (parts, value.to_string()).into_response();
+    }
+
+    // 抽出器の失敗は text/plain で返ってくる。入力の誤りなので 400 の Problem Details にする
+    if status.is_client_error() && content_type.starts_with("text/plain") {
+        let (title, detail) = match status {
+            StatusCode::NOT_FOUND => ("データなし", "API が見つかりません"),
+            StatusCode::METHOD_NOT_ALLOWED => ("入力エラー", "この URL では、その操作はできません"),
+            _ => ("入力エラー", "リクエストの形式が正しくありません"),
+        };
+        let status = match status {
+            StatusCode::NOT_FOUND | StatusCode::METHOD_NOT_ALLOWED => status,
+            _ => StatusCode::BAD_REQUEST,
+        };
+        let body = json!({ "title": title, "status": status.as_u16(), "detail": detail, "instance": path });
+        let mut res = (status, Json(body)).into_response();
+        res.headers_mut().insert(
+            axum::http::header::CONTENT_TYPE,
+            "application/problem+json".parse().unwrap(),
+        );
+        return res;
+    }
+    res
 }
 
 impl std::fmt::Display for AppError {

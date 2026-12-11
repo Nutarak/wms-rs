@@ -56,5 +56,6 @@ pub fn app(state: AppState) -> Router {
         .merge(auth::routes())
         .merge(routes::api())
         .merge(spa::routes(&static_dir))
+        .layer(axum::middleware::from_fn(error::problem_details))
         .with_state(state)
 }

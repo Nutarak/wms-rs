@@ -106,6 +106,48 @@ async fn unknown_api_is_404_and_health_is_open(_o: PgPoolOptions, copts: PgConne
     assert_eq!(body["status"], "UP");
 }
 
+/// エラーは Java 版（Spring の ProblemDetail）と同じ形：title・status・detail・instance。type は省略
+#[sqlx::test(migrations = "./migrations")]
+async fn errors_are_problem_details_with_instance(_o: PgPoolOptions, copts: PgConnectOptions) {
+    let pool = common::pool(copts).await;
+    let api = Api::admin(&pool).await;
+
+    let (s, body) = api.send(Method::GET, "/api/items/99999", None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    assert_eq!(body["instance"], "/api/items/99999");
+    assert_eq!(body["status"], 404);
+    assert!(body.get("type").is_none());
+
+    // 抽出器のエラー（数値でない ID・列挙型にない値・存在しない日付）も日本語の Problem Details（400）
+    for path in [
+        "/api/items/abc",
+        "/api/partners?partnerType=FOO",
+        "/api/inbound-orders?dateFrom=2026-13-40",
+    ] {
+        let (s, body) = api.send(Method::GET, path, None).await;
+        assert_eq!(s, StatusCode::BAD_REQUEST, "{path}");
+        assert_eq!(body["title"], "入力エラー", "{path}");
+        assert_eq!(
+            detail(&body),
+            "リクエストの形式が正しくありません",
+            "{path}"
+        );
+        assert_eq!(body["instance"], path.split('?').next().unwrap(), "{path}");
+    }
+
+    // 入力チェックのエラーにも instance が付き、項目ごとのメッセージはそのまま
+    let (s, body) = api
+        .send(
+            Method::POST,
+            "/api/items",
+            Some(json!({"code": "", "name": "", "unit": "", "safetyStock": 0})),
+        )
+        .await;
+    assert_eq!(s, StatusCode::BAD_REQUEST);
+    assert_eq!(body["instance"], "/api/items");
+    assert!(body["errors"]["code"].is_string());
+}
+
 // ---------------------------------------------------------------- マスタ
 
 db_test!(item_create_update_and_optimistic_lock, |api| {
