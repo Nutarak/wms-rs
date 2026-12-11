@@ -5,7 +5,7 @@
 - 検証済み：`cargo test`（44 件）、clippy `-D warnings`、フロントエンドを実バックエンドにつないだ画面確認。
 - 未検証：Docker イメージのビルド、Render へのデプロイ、GitHub Actions、Java 版との出力差分。
 
-## 1. リポジトリへ push
+## 1. リポジトリへ push（✅ 2026-12-11 完了：GitHub Actions 初回で成功。fmt・clippy・テスト 44 件）
 ```bash
 git remote add origin git@github.com:Nutarak/wms-rs.git
 git push -u origin main
