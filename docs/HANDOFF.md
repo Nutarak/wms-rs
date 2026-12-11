@@ -12,13 +12,21 @@ git push -u origin main
 gh run watch --repo Nutarak/wms-rs
 ```
 
-## 2. ローカルで Docker ビルドを確認
+## 2. ローカルで Docker ビルドを確認（✅ 2026-12-11 完了）
+- `docker build` 成功。依存クレートのキャッシュ層（約 45 秒）は有効で、ソース変更時は `wms` 本体だけ再コンパイルされる（約 22 秒）。
+- 確認済み：`/actuator/health` → `{"status":"UP"}`、`/training`（ログイン不要）、画面からのログイン、`/warehouse-3d`（`/api/warehouse/scene` が 200、再生アニメーション動作）。ブラウザのコンソールエラーなし。
+- 注意：Java 版の DB（ホストの 5433 / `wms`）には接続しないこと。マイグレーションの管理方法が違い、Java 版のデータを壊すおそれがある。Linux では `host.docker.internal` も既定では使えない。専用の DB コンテナを立てる：
+
 ```bash
 docker build -t wms-rs .
-docker run --rm -p 8080:8080 \
-  -e DATABASE_URL=postgres://wms:wms@host.docker.internal:5433/wms \
-  wms-rs
-curl localhost:8080/actuator/health   # {"status":"UP"}
+docker network create wmsrs-net
+docker run -d --name wmsrs-db --network wmsrs-net \
+  -e POSTGRES_DB=wms -e POSTGRES_USER=wms -e POSTGRES_PASSWORD=wms postgres:16-alpine
+docker run -d --name wmsrs-app --network wmsrs-net -p 8081:8080 \
+  -e DATABASE_URL=postgres://wms:wms@wmsrs-db:5432/wms \
+  -e JWT_SECRET=<32 バイト以上の文字列> wms-rs
+curl localhost:8081/actuator/health   # {"status":"UP"}
+# 片付け：docker rm -f wmsrs-app wmsrs-db && docker network rm wmsrs-net
 ```
 
 ## 3. Render + Neon にデプロイ
