@@ -7,6 +7,15 @@
 フロントエンド（React + three.js の 3D 倉庫ビュー・入職前トレーニング）はそのまま使っています。
 API の URL・JSON の形・エラー形式は Java 版と同じです。
 
+## 公開デモ
+
+**https://wms-rs-demo.onrender.com** （管理者 `admin` / `admin123`、作業者 `operator` / `operator123`。ログイン画面からも選べます）
+
+- 3D 倉庫ビュー：https://wms-rs-demo.onrender.com/warehouse-3d
+- 入職前トレーニング（ログイン不要）：https://wms-rs-demo.onrender.com/training
+- 無料プランのため、しばらくアクセスがないと休止します。最初の表示に 1 分ほどかかることがあります。
+- データは再起動のたびに初期状態に戻ります。自由に操作してください。
+
 ## 技術スタック
 
 | 層 | 使っているもの |
@@ -79,6 +88,19 @@ CI（GitHub Actions）では `cargo fmt --check` / `cargo clippy -D warnings` / 
    - Java 版で使っていた DB は流用しないでください（Flyway の管理表が残っており、マイグレーションが衝突します）。
 2. [Render](https://render.com) で **New → Blueprint** を選び、このリポジトリを指定（`render.yaml` を読み込む）
 3. `DATABASE_URL` に 1. の接続文字列を入力してデプロイ
+
+コマンドラインで行う場合（[neonctl](https://neon.tech/docs/reference/neon-cli) と [Render CLI](https://render.com/docs/cli)、それぞれ `neonctl auth` / `render login` 済みであること）：
+
+```bash
+neonctl projects create --name wms-rs --region-id aws-ap-southeast-1 --pg-version 16 --database wms
+# 直結（プーラーなし）の接続文字列。sqlx のマイグレーションはセッション単位のロックを使うため
+DATABASE_URL=$(neonctl connection-string --project-id <プロジェクト ID> --database-name wms)
+render services create --type web_service --name wms-rs-demo \
+  --repo https://github.com/Nutarak/wms-rs --branch main --runtime docker \
+  --plan free --region singapore --health-check-path /actuator/health \
+  --env-var "DATABASE_URL=$DATABASE_URL" --env-var "JWT_SECRET=$(openssl rand -hex 32)" \
+  --env-var "DEMO_DATA_RESET_ON_STARTUP=true" --confirm
+```
 
 - `DEMO_DATA_RESET_ON_STARTUP=true` により、起動のたびにデモデータを作り直します。
 - 無料プランは 15 分間アクセスがないと休止し、次のアクセス時の起動に 1 分ほどかかります。

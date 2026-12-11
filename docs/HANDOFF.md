@@ -29,13 +29,15 @@ curl localhost:8081/actuator/health   # {"status":"UP"}
 # 片付け：docker rm -f wmsrs-app wmsrs-db && docker network rm wmsrs-net
 ```
 
-## 3. Render + Neon にデプロイ
-1. Neon で新しい空の DB を作る（Singapore）。Java 版の DB は流用しない。
-2. Render → New → Blueprint → `Nutarak/wms-rs`。
-3. `DATABASE_URL` に Neon の接続文字列を入れる。
-4. `curl https://<service>.onrender.com/actuator/health` で確認。
+## 3. Render + Neon にデプロイ（✅ 2026-12-11 完了、コマンドラインで実施）
+- Neon：プロジェクト `wms-rs`（aws-ap-southeast-1、PostgreSQL 16、DB 名 `wms`）。Java 版の DB とは別。
+  接続文字列はプーラーなし（直結）を使用。`channel_binding=require` は sqlx が無視する（警告のみで動作に影響なし）。
+- Render：サービス `wms-rs-demo`（Docker、free、singapore、ヘルスチェック `/actuator/health`、自動デプロイ有効）。
+  手順は README の「公開デモのデプロイ」。初回デプロイはビルド込みで約 4 分。
+- URL：https://wms-rs-demo.onrender.com
 
 ## 4. 残りの確認
-- CI が落ちたらログを見て修正（特に Dockerfile の依存キャッシュ手順、`cargo fmt --check`）。
-- Java 版と同じシナリオで API を叩き、JSON を比較する（`frontend/src/api/*.ts` の型が基準）。
-- 本番 URL で /training、/warehouse-3d、入荷→引当→出荷の一連を手で通す。
+- ✅ CI：初回から成功（修正不要だった）。
+- ✅ 本番 URL で `/actuator/health`、`/training`、画面からのログイン、`/warehouse-3d`（ブラウザのコンソールエラーなし）。
+- ✅ 本番 URL の API で 入荷確定 → 引当 → 出荷確定 を通し、`/api/warehouse/scene?sinceId=` に INBOUND / OUTBOUND が返ることを確認。
+- ⬜ Java 版と同じシナリオで API を叩き、JSON を比較する（`frontend/src/api/*.ts` の型が基準）。未実施。
